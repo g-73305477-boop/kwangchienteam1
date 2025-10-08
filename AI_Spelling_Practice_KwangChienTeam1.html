@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Spelling & Writing Practice - Science Words | Created by Kwang Chien Team 1</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
+  <script src="https://unpkg.com/ml5@latest/dist/ml5.min.js"></script>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      text-align: center;
+      background: #f5f8ff;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      color: #2c3e50;
+    }
+    h2 {
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    h2:hover {
+      color: #3498db;
+      text-decoration: underline;
+    }
+    #container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #emoji {
+      font-size: 60px;
+    }
+    #canvas {
+      border: 2px dashed #3498db;
+      border-radius: 12px;
+      cursor: crosshair;
+      background: white;
+    }
+    .controls {
+      margin-top: 10px;
+    }
+    button {
+      background: #3498db;
+      border: none;
+      padding: 10px 20px;
+      color: white;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover { background: #2980b9; }
+    select {
+      padding: 6px;
+      border-radius: 6px;
+    }
+    #result {
+      margin-top: 15px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    footer {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧠 AI Spelling & Writing Practice - Science Words</h1>
+  <footer>Created by <b>Kwang Chien Team 1</b></footer>
+
+  <div id="container">
+    <div id="emoji">💧</div>
+    <h2 id="word" title="Click to hear pronunciation">Water 🔊</h2>
+    <canvas id="canvas" width="400" height="200"></canvas>
+
+    <div class="controls">
+      <label for="color">Pen Color:</label>
+      <select id="color">
+        <option value="black">Black</option>
+        <option value="red">Red</option>
+        <option value="blue">Blue</option>
+        <option value="green">Green</option>
+      </select>
+      <button id="clear">Clear</button>
+      <button id="save">Save Drawing</button>
+      <button id="next">Next Word</button>
+      <button id="check">Check AI</button>
+    </div>
+
+    <div id="result">Result: Draw the word to check!</div>
+  </div>
+
+  <script>
+    const words = [
+      { emoji: "💧", word: "Water" },
+      { emoji: "🌬️", word: "Air" },
+      { emoji: "🏠", word: "Shelter" },
+      { emoji: "🍞", word: "Food" },
+      { emoji: "🧍", word: "Human" },
+      { emoji: "🌿", word: "Plant" },
+      { emoji: "🦋", word: "Living things" },
+      { emoji: "❤️", word: "Basic needs" },
+      { emoji: "⚡", word: "Energy" },
+      { emoji: "🌱", word: "Grow" }
+    ];
+
+    let currentWordIndex = 0;
+
+    const emojiEl = document.getElementById("emoji");
+    const wordEl = document.getElementById("word");
+    const colorEl = document.getElementById("color");
+    const resultEl = document.getElementById("result");
+
+    const canvas = new fabric.Canvas("canvas");
+    canvas.isDrawingMode = true;
+    canvas.freeDrawingBrush.width = 5;
+    canvas.freeDrawingBrush.color = colorEl.value;
+
+    colorEl.addEventListener("change", () => {
+      canvas.freeDrawingBrush.color = colorEl.value;
+    });
+
+    document.getElementById("clear").addEventListener("click", () => {
+      canvas.clear();
+    });
+
+    document.getElementById("save").addEventListener("click", () => {
+      const link = document.createElement('a');
+      link.download = `${wordEl.textContent}_writing.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+
+    document.getElementById("next").addEventListener("click", () => {
+      nextWord();
+    });
+
+    function nextWord() {
+      currentWordIndex = (currentWordIndex + 1) % words.length;
+      const { emoji, word } = words[currentWordIndex];
+      emojiEl.textContent = emoji;
+      wordEl.textContent = word + " 🔊";
+      resultEl.textContent = "Draw the word to check!";
+      resultEl.style.color = "#2c3e50";
+      canvas.clear();
+    }
+
+    nextWord();
+
+    let classifier;
+    ml5.imageClassifier('https://teachablemachine.withgoogle.com/models/pvPZgIm5v/model.json')
+      .then(model => {
+        classifier = model;
+        console.log("✅ AI model loaded.");
+      })
+      .catch(err => console.error(err));
+
+    document.getElementById("check").addEventListener("click", async () => {
+      if (!classifier) {
+        alert("AI model is still loading...");
+        return;
+      }
+
+      const img = canvas.toDataURL();
+      const imageElement = new Image();
+      imageElement.src = img;
+      imageElement.onload = async () => {
+        const prediction = await classifier.classify(imageElement);
+        const top = prediction[0].label.toLowerCase();
+        const currentWord = words[currentWordIndex].word.toLowerCase();
+
+        if (top.includes(currentWord)) {
+          resultEl.textContent = "✅ Great! Your writing looks like " + currentWord;
+          resultEl.style.color = "green";
+        } else {
+          resultEl.textContent = "❌ Try again! I think you wrote " + top;
+          resultEl.style.color = "red";
+        }
+      };
+    });
+
+    wordEl.addEventListener("click", () => {
+      const utterance = new SpeechSynthesisUtterance(words[currentWordIndex].word);
+      utterance.lang = "en-US";
+      speechSynthesis.speak(utterance);
+    });
+  </script>
+</body>
+</html>
